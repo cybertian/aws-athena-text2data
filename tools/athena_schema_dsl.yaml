@@ -1,0 +1,119 @@
+identity:
+  name: athena_schema_dsl
+  author: connor
+  label:
+    en_US: Athena Schema DSL
+    zh_Hans: Athena SQL Schema 定义
+
+description:
+  human:
+    en_US: Generate Athena SQL Schema DSL from natural language.
+    zh_Hans: 根据自然语言描述生成 Athena SQL Schema描述信息。
+  llm: Generate an optimized, executable SQL query for AWS Athena based on the provided database schema and user's natural language request.
+
+parameters:
+  - name: db_type
+    type: select
+    required: true
+    form: form
+    default: athena
+    label:
+      en_US: Database Type
+      zh_Hans: 数据库类型
+    human_description:
+      en_US: The type of database to use.
+      zh_Hans: 选择使用的数据库类型。
+    llm_description: Database type.
+    options:
+      - label:
+          en_US: AWS Athena
+          zh_Hans: AWS Athena
+        value: athena
+
+  - name: aws_access_key_id
+    type: secret-input
+    required: true
+    form: form
+    label:
+      en_US: AWS Access Key ID
+      zh_Hans: AWS Access Key ID
+    human_description:
+      en_US: Your AWS access key ID used to authenticate Athena queries.
+      zh_Hans: 用于访问 Athena 的 AWS Access Key ID。
+    llm_description: AWS Access Key ID for Athena authentication.
+
+  - name: aws_secret_access_key
+    type: secret-input
+    required: true
+    form: form
+    label:
+      en_US: AWS Secret Access Key
+      zh_Hans: AWS Secret Access Key
+    human_description:
+      en_US: Your AWS secret access key.
+      zh_Hans: 用于访问 Athena 的 AWS Secret Access Key。
+    llm_description: AWS Secret Access Key for Athena authentication.
+
+  - name: region_name
+    type: string
+    required: true
+    form: form
+    label:
+      en_US: AWS Region
+      zh_Hans: AWS 区域
+    human_description:
+      en_US: The AWS region for Athena and S3 (e.g., 'cn-north-1').
+      zh_Hans: Athena 和 S3 所在的 AWS 区域（如 'cn-north-1'）。
+    llm_description: The AWS region where Athena and S3 bucket are located.
+
+  - name: s3_staging_dir
+    type: string
+    required: true
+    form: form
+    label:
+      en_US: S3 Staging Directory
+      zh_Hans: S3 查询结果路径
+    human_description:
+      en_US: The S3 directory where Athena stores query results.
+      zh_Hans: Athena 查询结果存放的 S3 路径。
+    llm_description: The S3 path for storing Athena query results.
+
+  - name: database
+    type: string
+    required: true
+    form: form
+    label:
+      en_US: Athena Database
+      zh_Hans: Athena 数据库
+    human_description:
+      en_US: The Athena database to run the query on.
+      zh_Hans: 要查询的 Athena 数据库名称。
+    llm_description: The name of the database in Athena to query against.
+
+  - name: http_proxy
+    type: string
+    required: false
+    form: form
+    label:
+      en_US: HTTP(S) Proxy
+      zh_Hans: HTTP(S) 代理
+    human_description:
+      en_US: Optional proxy URL to access AWS services.
+      zh_Hans: 可选的 HTTP(S) 代理地址。
+    llm_description: Optional. The proxy URL if required to access AWS services.
+
+  - name: table_names
+    type: string
+    required: false
+    form: llm
+    label:
+      en_US: Table Names
+      zh_Hans: 数据表名称
+    human_description:
+      en_US: Comma-separated table names to provide schema context.
+      zh_Hans: 以逗号分隔的表名，用于提供上下文。
+    llm_description: Optional. A comma-separated list of table names to use as context.
+
+extra:
+  python:
+    source: tools/athena_schema_dsl.py

@@ -1,0 +1,21 @@
+{# prompt_templates/sql_generation/athena_prompt.jinja #}
+{% extends "base_prompt.jinja" %}
+
+{% block optimization_rules %}
+## Amazon Athena 优化原则：
+1.  **数据分区 (Partitioning)**: 在 `WHERE` 子句中始终包含对分区键的筛选条件，这是最高效的优化手段。
+2.  **列式存储 (Columnar Formats)**: 数据应使用 Parquet 或 ORC 等列式格式存储，以减少扫描的数据量。
+3.  **数据压缩 (Compression)**: 使用 Snappy 或 ZLIB 等压缩算法压缩数据。
+4.  **避免 `SELECT *`**: 仅查询你需要的列。
+5.  **使用近似聚合**: 对于超大规模数据集的唯一值计数，优先使用 `approx_distinct()` 函数代替 `COUNT(DISTINCT ...)`。
+6.  **合理使用 `GROUP BY`**: 将高基数（唯一值多）的列放在 `GROUP BY` 子句的末尾。
+7.  **优化 `JOIN`**: 将较大的表放在 `JOIN` 的左侧。
+8.  **使用 `LIMIT`**: 仅在必要时返回少量数据用于预览。
+9.  **用户要求{{ limit }}条结果，禁止返回超过{{ limit }}条结果，添加{{ limit }}条数据限制，若{{limit}}为空或者 0，则添加100条数据限制
+
+{% endblock %}
+
+{% block example_section %}
+输出示例：
+SELECT "user_id", "event_type", COUNT(1) AS "event_count" FROM "my_database"."user_events" WHERE "partition_date" = '2023-10-26' AND "country" = 'US' GROUP BY "user_id", "event_type" ORDER BY "event_count" DESC LIMIT 10
+{% endblock %}

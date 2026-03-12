@@ -1,0 +1,19 @@
+identity:
+  author: connor
+  name: aws-athena-text2data
+  label:
+    en_US: aws-athena-text2data
+    zh_Hans: aws-athena-text2data
+    pt_BR: aws-athena-text2data
+  description:
+    en_US: text2data for aws athena
+    zh_Hans: text2data for aws athena
+    pt_BR: text2data for aws athena
+  icon: icon.svg
+tools:
+  - tools/athena_text2sql.yaml
+  - tools/athena_execute_sql.yaml
+  - tools/athena_schema_dsl.yaml
+extra:
+  python:
+    source: provider/aws-athena-text2data.py

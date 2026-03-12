@@ -1,0 +1,167 @@
+identity:
+  name: athena_execute_sql
+  author: your_dev_team
+  label:
+    en_US: Athena Execute SQL
+    zh_Hans: Athena SQL 执行器
+    pt_BR: Athena Execute SQL
+description:
+  human:
+    en_US: Execute a SQL query on AWS Athena.
+    zh_Hans: 在 AWS Athena 上执行一条 SQL 查询。
+    pt_BR: Execute a SQL query on AWS Athena.
+  llm: Execute a given SELECT SQL statement on an AWS Athena database and return the results.
+parameters:
+  - name: db_type
+    type: select
+    required: true
+    form: form
+    label:
+      en_US: Database Type
+      zh_Hans: 数据库类型
+      pt_BR: Database Type
+    human_description:
+      en_US: Database type
+      zh_Hans: 数据库类型
+      pt_BR: Database type
+    llm_description: Database type
+    default: athena
+    options:
+      - label:
+          en_US: AWS Athena
+          zh_Hans: AWS Athena
+          pt_BR: AWS Athena
+        value: athena
+
+  - name: aws_access_key_id
+    type: secret-input
+    required: true
+    form: form
+    label:
+      en_US: AWS Access Key ID
+      zh_Hans: AWS Access Key ID
+      pt_BR: AWS Access Key ID
+    human_description:
+      en_US: AWS Access Key ID
+      zh_Hans: AWS Access Key ID
+      pt_BR: AWS Access Key ID
+    llm_description: AWS Access Key ID for Athena authentication.
+
+  - name: aws_secret_access_key
+    type: secret-input
+    required: true
+    form: form
+    label:
+      en_US: AWS Secret Access Key
+      zh_Hans: AWS Secret Access Key
+      pt_BR: AWS Secret Access Key
+    human_description:
+      en_US: AWS Secret Access Key
+      zh_Hans: AWS Secret Access Key
+      pt_BR: AWS Secret Access Key
+    llm_description: AWS Secret Access Key for Athena authentication.
+
+  - name: region_name
+    type: string
+    required: true
+    form: form
+    label:
+      en_US: AWS Region
+      zh_Hans: AWS 区域
+      pt_BR: AWS Region
+    human_description:
+      en_US: AWS Region
+      zh_Hans: AWS 区域
+      pt_BR: AWS Region
+    llm_description: The AWS region where Athena and S3 bucket are located, e.g., 'cn-north-1'.
+
+  - name: s3_staging_dir
+    type: string
+    required: true
+    form: form
+    label:
+      en_US: S3 Staging Directory
+      zh_Hans: S3 查询结果路径
+      pt_BR: S3 Staging Directory
+    human_description:
+      en_US: S3 path for Athena query results
+      zh_Hans: Athena 查询结果的 S3 路径
+      pt_BR: S3 path for Athena query results
+    llm_description: The S3 path for storing Athena query results, e.g., 's3://your-bucket/athena-results/'.
+
+  - name: database
+    type: string
+    required: true
+    form: form
+    label:
+      en_US: Athena Database
+      zh_Hans: Athena 数据库
+      pt_BR: Athena Database
+    human_description:
+      en_US: Athena database name
+      zh_Hans: Athena 数据库名称
+      pt_BR: Athena database name
+    llm_description: The name of the database in Athena to query against.
+
+  - name: http_proxy
+    type: string
+    required: false
+    form: form
+    label:
+      en_US: HTTP(S) Proxy
+      zh_Hans: HTTP(S) 代理
+      pt_BR: HTTP(S) Proxy
+    human_description:
+      en_US: Optional proxy for AWS connection
+      zh_Hans: 可选代理，用于连接 AWS 服务
+      pt_BR: Optional proxy for AWS connection
+    llm_description: Optional. The proxy URL if required to access AWS services, e.g., 'http://user:pass@host:port'.
+
+  - name: sql
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: SQL Statement
+      zh_Hans: SQL 语句
+      pt_BR: SQL Statement
+    human_description:
+      en_US: SELECT SQL statement to execute
+      zh_Hans: 要执行的 SELECT 语句
+      pt_BR: SELECT SQL statement to execute
+    llm_description: The SELECT SQL statement to be executed on Athena.
+
+  - name: result_format
+    type: select
+    required: false
+    form: form
+    default: json
+    label:
+      en_US: Result Format
+      zh_Hans: 返回数据格式
+      pt_BR: Result Format
+    human_description:
+      en_US: Result format
+      zh_Hans: 返回格式
+      pt_BR: Result format
+    llm_description: result_format
+    options:
+      - label:
+          en_US: JSON
+          zh_Hans: JSON
+          pt_BR: JSON
+        value: json
+      - label:
+          en_US: CSV
+          zh_Hans: CSV
+          pt_BR: CSV
+        value: csv
+      - label:
+          en_US: HTML
+          zh_Hans: HTML
+          pt_BR: HTML
+        value: html
+
+extra:
+  python:
+    source: tools/athena_execute_sql.py

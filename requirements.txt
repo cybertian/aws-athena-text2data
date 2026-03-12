@@ -1,0 +1,6 @@
+dify_plugin>=0.2.0,<0.3.0
+boto3>=1.28.0
+botocore>=1.28.0
+sqlalchemy>=2.0.0
+pyathena>=3.14.0
+

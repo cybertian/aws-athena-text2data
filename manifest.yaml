@@ -1,0 +1,53 @@
+version: 0.0.3
+type: plugin
+author: connor
+name: aws-athena-text2data
+label:
+  en_US: aws-athena-text2data
+  ja_JP: aws-athena-text2data
+  zh_Hans: aws-athena-text2data
+  pt_BR: aws-athena-text2data
+description:
+  en_US: text2data for aws athena
+  ja_JP: text2data for aws athena
+  zh_Hans: text2data for aws athena
+  pt_BR: text2data for aws athena
+icon: icon.svg
+resource:
+  memory: 268435456
+  permission:
+    tool:
+      enabled: false
+    model:
+      enabled: true
+      llm: true
+      text_embedding: false
+      rerank: false
+      tts: false
+      speech2text: false
+      moderation: false
+    node:
+      enabled: false
+    endpoint:
+      enabled: false
+    app:
+      enabled: false
+    storage:
+      enabled: false
+      size: 1024
+plugins:
+  tools:
+    - provider/aws-athena-text2data.yaml
+meta:
+  version: 0.0.2
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main
+  minimum_dify_version: null
+created_at: 2025-06-06T11:50:48.129556849+08:00
+privacy: PRIVACY.md
+verified: false
