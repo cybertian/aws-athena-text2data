@@ -3,7 +3,7 @@ from dify_plugin import Tool
 from typing import Any
 from collections.abc import Generator
 from dify_plugin.entities.tool import ToolInvokeMessage
-from utils.alchemy_db_client import execute_sql
+from utils.alchemy_db_client import execute_sql, validate_sql, extract_sql
 import json
 from datetime import datetime, date
 from decimal import Decimal
@@ -13,15 +13,33 @@ import re
 
 class AthenaExecuteSqlTool(Tool):
     def _invoke(self, tool_parameters: dict[str, Any]) -> Generator[ToolInvokeMessage, None, None]:
-        sql = tool_parameters.get("sql")
-        if not sql:
-            yield self.create_text_message("错误：SQL语句不能为空。")
+        raw_sql = tool_parameters.get("sql")
+        if not raw_sql:
+            yield self.create_text_message("Error: SQL statement cannot be empty.")
             return
 
+        sql = extract_sql(raw_sql)
+
         if self._contains_risk_commands(sql):
-            yield self.create_text_message("错误：SQL语句包含风险操作(如DROP, DELETE, UPDATE等)，已禁止执行。")
+            yield self.create_text_message("Error: SQL statement contains risky operations (e.g., DROP, DELETE, UPDATE) and is prohibited.")
             return
         
+        # Validate the SQL
+        is_valid, error_message = validate_sql(
+            db_type=tool_parameters['db_type'],
+            database=tool_parameters['database'],
+            username=tool_parameters['aws_access_key_id'],
+            password=tool_parameters['aws_secret_access_key'],
+            sql=sql,
+            region_name=tool_parameters['region_name'],
+            s3_staging_dir=tool_parameters['s3_staging_dir'],
+            http_proxy=tool_parameters.get('http_proxy')
+        )
+
+        if not is_valid:
+            yield self.create_text_message(f"Error: SQL validation failed.\nReason: {error_message}")
+            return
+
         try:
             result = execute_sql(
                 db_type=tool_parameters['db_type'],
@@ -38,7 +56,7 @@ class AthenaExecuteSqlTool(Tool):
             )
 
             if not result or (isinstance(result, dict) and result.get("rowcount", -1) == 0):
-                yield self.create_text_message("查询成功，但未找到任何数据。")
+                yield self.create_text_message("Query successful, but no data was found.")
                 return
 
             result_format = tool_parameters.get("result_format", "json")
@@ -58,7 +76,7 @@ class AthenaExecuteSqlTool(Tool):
                 yield self.create_text_message(message_text)
                 
         except Exception as e:
-            yield self.create_text_message(f"数据库操作失败: {str(e)}")
+            yield self.create_text_message(f"Database operation failed: {str(e)}")
 
     def _handle_csv(self, data: list[dict]) -> ToolInvokeMessage:
         output = StringIO()

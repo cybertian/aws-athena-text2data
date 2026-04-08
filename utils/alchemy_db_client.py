@@ -1,11 +1,58 @@
 import os
+import re
 import boto3
 from typing import Any
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from botocore.config import Config
 
 APP_VERSION = "0.2.0-athena"
+
+def _get_athena_engine(
+    database: str,
+    username: str,
+    password: str,
+    region_name: str,
+    s3_staging_dir: str,
+    http_proxy: str | None = None
+) -> Engine:
+    if http_proxy:
+        proxy_config = Config(
+            region_name=region_name,
+            proxies={'http': http_proxy, 'https': http_proxy}
+        )
+    else:
+        proxy_config = Config(region_name=region_name)
+
+    endpoint_url = f"https://athena.{region_name}.amazonaws.com.cn" if region_name.startswith('cn-') else None
+
+    conn_str = (
+        'awsathena+rest://:@/?'
+        f's3_staging_dir={s3_staging_dir}'
+        f'&schema_name={database}'
+        f'&aws_access_key_id={username}'
+        f'&aws_secret_access_key={password}'
+        f'&region_name={region_name}'
+    )
+    if endpoint_url:
+        conn_str += f'&endpoint_url={endpoint_url}'
+
+    return create_engine(
+        conn_str,
+        connect_args={
+            "botocore_config": proxy_config,
+        }
+    )
+
+def extract_sql(sql_text: str) -> str:
+    """
+    Extract SQL from markdown code blocks if present.
+    """
+    sql_match = re.search(r'```(?:sql)?\s*(.*?)\s*```', sql_text, re.DOTALL | re.IGNORECASE)
+    if sql_match:
+        return sql_match.group(1).strip()
+    return sql_text.strip()
 
 def get_db_schema(
     db_type: str,
@@ -27,33 +74,13 @@ def get_db_schema(
         if not all([username, password, region_name, s3_staging_dir, database]):
             raise ValueError("对于 Athena, 必须提供 AK, SK, Region, S3 Staging Dir 和 Schema Name")
 
-        if http_proxy:
-            os.environ["HTTP_PROXY"] = http_proxy
-            os.environ["HTTPS_PROXY"] = http_proxy
-            proxy_config = Config(
-                region_name=region_name,
-                proxies={'http': http_proxy, 'https': http_proxy}
-            )
-        else:
-            proxy_config = Config(region_name=region_name)
-
-        boto3_session = boto3.Session(
-            aws_access_key_id=username,
-            aws_secret_access_key=password,
-            region_name=region_name
-        )
-
-        engine = create_engine(
-            'awsathena+rest://:@/?'
-            f's3_staging_dir={s3_staging_dir}'
-            f'&schema_name={database}'
-            f'&aws_access_key_id={username}'
-            f'&aws_secret_access_key={password}'
-            f'&region_name={region_name}'
-            f'&endpoint_url=https://athena.{region_name}.amazonaws.com.cn',
-            connect_args={
-                "botocore_config": proxy_config,
-            }
+        engine = _get_athena_engine(
+            database=database,
+            username=username,
+            password=password,
+            region_name=region_name,
+            s3_staging_dir=s3_staging_dir,
+            http_proxy=http_proxy
         )
 
         with engine.connect() as conn:
@@ -105,6 +132,49 @@ def get_db_schema(
 
     except SQLAlchemyError as e:
         raise ValueError(f"获取数据库元数据失败: {str(e)}")
+    finally:
+        if engine:
+            engine.dispose()
+
+def validate_sql(
+    db_type: str,
+    database: str,
+    username: str,
+    password: str,
+    sql: str,
+    region_name: str | None = None,
+    s3_staging_dir: str | None = None,
+    http_proxy: str | None = None
+) -> tuple[bool, str | None]:
+    """
+    Validate SQL query using Athena's EXPLAIN statement.
+    Returns (is_valid, error_message).
+    """
+    engine = None
+    try:
+        if db_type.lower() != 'athena':
+            return True, None # Skip validation for non-athena
+
+        engine = _get_athena_engine(
+            database=database,
+            username=username,
+            password=password,
+            region_name=region_name,
+            s3_staging_dir=s3_staging_dir,
+            http_proxy=http_proxy
+        )
+
+        with engine.begin() as conn:
+            # Using EXPLAIN to validate the query without executing it
+            # Remove any trailing semicolon as EXPLAIN might fail with it in some versions
+            clean_sql = sql.strip().rstrip(';')
+            conn.execute(text(f"EXPLAIN {clean_sql}"))
+            return True, None
+
+    except SQLAlchemyError as e:
+        return False, str(e)
+    except Exception as e:
+        return False, str(e)
     finally:
         if engine:
             engine.dispose()
@@ -167,33 +237,13 @@ def execute_sql(
         if not all([username, password, region_name, s3_staging_dir, database]):
             raise ValueError("对于 Athena, 必须提供 AK, SK, Region, S3 Staging Dir 和 Schema Name")
 
-        if http_proxy:
-            os.environ["HTTP_PROXY"] = http_proxy
-            os.environ["HTTPS_PROXY"] = http_proxy
-            proxy_config = Config(
-                region_name=region_name,
-                proxies={'http': http_proxy, 'https': http_proxy}
-            )
-        else:
-            proxy_config = Config(region_name=region_name)
-
-        boto3_session = boto3.Session(
-            aws_access_key_id=username,
-            aws_secret_access_key=password,
-            region_name=region_name
-        )
-
-        engine = create_engine(
-            'awsathena+rest://:@/?'
-            f's3_staging_dir={s3_staging_dir}'
-            f'&schema_name={database}'
-            f'&aws_access_key_id={username}'
-            f'&aws_secret_access_key={password}'
-            f'&region_name={region_name}'
-            f'&endpoint_url=https://athena.{region_name}.amazonaws.com.cn',
-            connect_args={
-                "botocore_config": proxy_config,
-            }
+        engine = _get_athena_engine(
+            database=database,
+            username=username,
+            password=password,
+            region_name=region_name,
+            s3_staging_dir=s3_staging_dir,
+            http_proxy=http_proxy
         )
 
         with engine.begin() as conn:
