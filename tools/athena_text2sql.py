@@ -5,7 +5,7 @@ from dify_plugin import Tool
 from dify_plugin.entities.tool import ToolInvokeMessage
 from dify_plugin.entities.model.llm import LLMModelConfig
 from dify_plugin.entities.model.message import SystemPromptMessage, UserPromptMessage
-from utils.alchemy_db_client import get_db_schema, format_schema_dsl
+from utils.alchemy_db_client import get_db_schema, format_schema_dsl, validate_sql, extract_sql
 from utils.prompt_loader import PromptLoader
 
 class AthenaText2SqlTool(Tool):
@@ -55,5 +55,22 @@ class AthenaText2SqlTool(Tool):
             stream=False
         )
         
-        sql_statement = response.message.content.strip()
-        yield self.create_text_message(sql_statement)
+        raw_sql = response.message.content.strip()
+        sql_statement = extract_sql(raw_sql)
+
+        # Validate the generated SQL
+        is_valid, error_message = validate_sql(
+            db_type=tool_parameters['db_type'],
+            database=tool_parameters['database'],
+            username=tool_parameters['aws_access_key_id'],
+            password=tool_parameters['aws_secret_access_key'],
+            sql=sql_statement,
+            region_name=tool_parameters['region_name'],
+            s3_staging_dir=tool_parameters['s3_staging_dir'],
+            http_proxy=tool_parameters.get('http_proxy')
+        )
+
+        if not is_valid:
+            yield self.create_text_message(f"Generated SQL is invalid.\nError: {error_message}\nSQL: {sql_statement}")
+        else:
+            yield self.create_text_message(sql_statement)
